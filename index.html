@@ -67,6 +67,17 @@
   .steps b { flex: none; width: 32px; height: 32px; border-radius: 50%; background: var(--gold); color: #1a1406;
     display: flex; align-items: center; justify-content: center; font-size: 16px; }
   .overlay button.primary { padding: 0 28px; min-height: 56px; }
+  .filaAdd { display: flex; gap: 8px; }
+  .filaAdd input { flex: 1; }
+  #filaList { list-style: none; padding: 0; margin: 10px 0 0; }
+  #filaList li { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 0 0 12px; border-radius: 10px; }
+  #filaList li + li { border-top: 1px solid var(--line); border-radius: 0; }
+  #filaList li .n { color: var(--muted); width: 18px; font-size: 14px; }
+  #filaList li .nome { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #filaList li.agora { background: rgba(232,194,106,.12); border: 1px solid rgba(232,194,106,.35); }
+  #filaList li.agora .n { width: auto; color: var(--accent); font-weight: 700; }
+  #filaList li button { border: 0; background: none; color: var(--muted); width: 44px; padding: 0; }
+  #filaList li.vazio { color: var(--muted); font-size: 14px; padding: 0; }
   #songTitle { color: var(--muted); font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   #songWarn { display: flex; align-items: center; gap: 10px; background: #1d1a10; border: 1px solid var(--accent); border-radius: 12px; padding: 8px 8px 8px 14px; font-size: 14px; }
   #songWarn span { flex: 1; }
@@ -88,7 +99,7 @@
   .row { display: flex; gap: 8px; }
   .row input { flex: 1; }
 
-  .panel { display: flex; flex-direction: column; gap: 12px; }
+  .panel { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
   .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 14px; }
   .card h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 0 0 10px; }
   .meter { position: relative; height: 18px; border-radius: 9px; background: #0b0c16; overflow: hidden; border: 1px solid var(--line); }
@@ -254,6 +265,14 @@
       <button id="btnStop" disabled>■ Ver nota</button>
     </div>
     <p class="tip">Deixa o iPad pertinho de quem canta 🔊</p>
+    <div class="card">
+      <h2>Fila da festa</h2>
+      <div class="filaAdd">
+        <input id="filaNome" placeholder="Quem quer cantar?" autocomplete="off" enterkeyhint="done" aria-label="Nome para a fila">
+        <button id="btnFilaAdd">+ Fila</button>
+      </div>
+      <ol id="filaList"></ol>
+    </div>
   </aside>
 </main>
 
@@ -271,6 +290,7 @@
     </div>
     <h3 style="margin-top:16px">🏆 Ranking da festa</h3>
     <ol id="rankList"></ol>
+    <button id="btnNext" class="primary hidden" style="width:100%;margin-top:14px;font-size:18px"></button>
     <div class="row" style="justify-content:space-between;align-items:center">
       <button id="btnClearRank" class="link">Zerar ranking</button>
       <button id="btnCloseModal" class="primary" style="font-size:17px">Fechar</button>
@@ -298,7 +318,7 @@ $('bannerClose').onclick = hideMsg;
 
 /* ============ áudio e microfone ============ */
 const AC = window.AudioContext || window.webkitAudioContext;
-let audio = null, stream = null, source = null, analyser = null, sink = null, buf = null, yinBuf = null;
+let audio = null, stream = null, source = null, hp = null, lp = null, analyser = null, sink = null, buf = null, yinBuf = null;
 let micState = 'off';          // off | starting | on
 let wantMic = false;           // a pessoa já ativou nesta sessão
 let needsResume = false;       // iOS interrompeu ou a página voltou do fundo
@@ -370,8 +390,11 @@ async function startMic() {
   source = audio.createMediaStreamSource(stream);
   analyser = audio.createAnalyser();
   analyser.fftSize = 2048; analyser.smoothingTimeConstant = 0;
+  // Filtro de voz: corta o grave (baixo e bumbo da caixa) e o agudo (pratos, chiado) antes de medir.
+  hp = audio.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 150; hp.Q.value = 0.707;
+  lp = audio.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 3500; lp.Q.value = 0.707;
   sink = audio.createGain(); sink.gain.value = 0;  // garante que o grafo processe, sem tocar nada
-  source.connect(analyser); analyser.connect(sink); sink.connect(audio.destination);
+  source.connect(hp); hp.connect(lp); lp.connect(analyser); analyser.connect(sink); sink.connect(audio.destination);
   buf = new Float32Array(analyser.fftSize);
   yinBuf = new Float32Array(analyser.fftSize - W);
   const track = stream.getAudioTracks()[0];
@@ -386,8 +409,8 @@ async function startMic() {
 
 function stopMic() {
   if (stream) stream.getTracks().forEach(t => t.stop());
-  try { source && source.disconnect(); analyser && analyser.disconnect(); sink && sink.disconnect(); } catch (e) {}
-  stream = source = analyser = sink = null;
+  try { source && source.disconnect(); hp && hp.disconnect(); lp && lp.disconnect(); analyser && analyser.disconnect(); sink && sink.disconnect(); } catch (e) {}
+  stream = source = hp = lp = analyser = sink = null;
   clearInterval(anaTimer); anaTimer = null;
   cal = null; live.rms = 0; live.midi = null; live.voiced = false;
   micState = 'off';
@@ -842,9 +865,58 @@ function openModal(entry, r) {
     sm.textContent = x.musica + ' · ' + new Date(x.data).toLocaleDateString('pt-BR');
     li.appendChild(sm); ol.appendChild(li);
   });
+  const fila = LS.get('fila', []);
+  const temProx = !!entry && fila.length > 1;
+  if (temProx) $('btnNext').textContent = '🎤 Chamar ' + fila[1];
+  $('btnNext').classList.toggle('hidden', !temProx);
+  $('btnCloseModal').classList.toggle('primary', !temProx);
   $('modal').classList.remove('hidden');
 }
 $('btnRank').onclick = () => openModal(null);
+
+/* ============ fila da festa (fica só neste aparelho) ============ */
+function renderFila() {
+  const fila = LS.get('fila', []), ol = $('filaList');
+  ol.innerHTML = '';
+  if (!fila.length) { ol.innerHTML = '<li class="vazio">Ninguém na fila ainda. Põe os nomes aí 👆</li>'; return; }
+  fila.forEach((nome, i) => {
+    const li = document.createElement('li');
+    if (i === 0) li.className = 'agora';
+    const n = document.createElement('span'); n.className = 'n'; n.textContent = i === 0 ? '🎤 Agora' : i + 'º';
+    const t = document.createElement('span'); t.className = 'nome'; t.textContent = nome;
+    const x = document.createElement('button'); x.textContent = '✕'; x.setAttribute('aria-label', 'Tirar ' + nome + ' da fila');
+    x.onclick = () => tirarDaFila(i);
+    li.append(n, t, x); ol.appendChild(li);
+  });
+}
+function setCantor(nome) { $('singer').value = nome; LS.set('nome', nome); }
+function porNaFila() {
+  const nome = $('filaNome').value.trim().slice(0, 30);
+  if (!nome) { $('filaNome').focus(); return; }
+  const fila = LS.get('fila', []);
+  fila.push(nome); LS.set('fila', fila);
+  if (fila.length === 1) setCantor(nome);
+  $('filaNome').value = ''; renderFila();
+}
+function tirarDaFila(i) {
+  const fila = LS.get('fila', []);
+  fila.splice(i, 1); LS.set('fila', fila);
+  if (i === 0 && fila.length) setCantor(fila[0]);
+  renderFila();
+}
+$('btnFilaAdd').onclick = porNaFila;
+$('filaNome').addEventListener('keydown', e => { if (e.key === 'Enter') porNaFila(); });
+// Quem cantou vai pro fim da fila; o próximo vira o cantor e escolhe a música.
+$('btnNext').onclick = () => {
+  const fila = LS.get('fila', []);
+  if (fila.length > 1) fila.push(fila.shift());
+  LS.set('fila', fila); renderFila();
+  $('modal').classList.add('hidden');
+  $('home').onclick();
+  setCantor(fila[0]);
+  showMsg('Sua vez, ' + fila[0] + '! Escolhe a música 🎶', 'aviso', 6000);
+};
+renderFila();
 $('btnCloseModal').onclick = () => $('modal').classList.add('hidden');
 $('btnClearRank').onclick = () => { if (confirm('Zerar o ranking da festa? Não dá pra desfazer.')) { LS.set('ranking', []); openModal(null); } };
 
