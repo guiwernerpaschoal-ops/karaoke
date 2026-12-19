@@ -3,22 +3,23 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Karaokê da Família</title>
+<title>Karaokê Réveillon 2027</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Karaokê">
-<meta name="theme-color" content="#140f22">
+<meta name="apple-mobile-web-app-title" content="Réveillon 2027">
+<meta name="theme-color" content="#07080f">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/png" href="icon-512.png">
 <style>
   :root {
-    --bg: #140f22; --card: #1f1833; --line: #33294f; --text: #f4f1fb; --muted: #a79fc0;
-    --accent: #ff4fa3; --accent2: #7c5cff; --ok: #3ddc97; --warn: #ffc24b; --err: #ff6b6b;
+    --bg: #07080f; --card: #11131f; --line: #262a3d; --text: #f7f3ea; --muted: #9a9cab;
+    --accent: #e8c26a; --accent2: #b8862f; --ok: #f3d98b; --warn: #ffffff; --err: #ff7a6b;
+    --gold: linear-gradient(135deg, #f7e3a3 0%, #e8c26a 45%, #b8862f 100%);
   }
   * { box-sizing: border-box; }
-  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
+  html, body { margin: 0; min-height: 100%; background: radial-gradient(1200px 600px at 85% -10%, rgba(232,194,106,.14), transparent 60%), radial-gradient(900px 500px at -10% 110%, rgba(232,194,106,.08), transparent 60%), var(--bg); background-attachment: fixed; color: var(--text);
     font: 16px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; }
   input, select { -webkit-user-select: text; user-select: text; }
@@ -28,13 +29,13 @@
   button { border: 1px solid var(--line); background: var(--card); padding: 0 16px; cursor: pointer; font-weight: 600; }
   button:active { transform: scale(.97); }
   button:disabled { opacity: .45; }
-  button.primary { background: linear-gradient(135deg, var(--accent), var(--accent2)); border: 0; font-size: 20px; }
-  input, select { background: #0e0a19; border: 1px solid var(--line); padding: 0 14px; min-width: 0; }
+  button.primary { background: var(--gold); border: 0; font-size: 20px; color: #1a1406; letter-spacing: .02em; }
+  input, select { background: #0b0c16; border: 1px solid var(--line); padding: 0 14px; min-width: 0; }
   .hidden { display: none !important; }
 
   header { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
-  header h1 { font-size: 22px; margin: 0 auto 0 0; white-space: nowrap; }
-  header h1 span { color: var(--accent); }
+  header h1 { font-size: 22px; margin: 0 auto 0 0; white-space: nowrap; font-weight: 700; letter-spacing: .01em; }
+  header h1 span { background: var(--gold); -webkit-background-clip: text; background-clip: text; color: transparent; font-weight: 800; }
   #singer { width: 200px; }
 
   main { display: grid; gap: 14px; grid-template-columns: 1fr; }
@@ -53,9 +54,9 @@
   .panel { display: flex; flex-direction: column; gap: 12px; }
   .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 14px; }
   .card h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 0 0 10px; }
-  .meter { position: relative; height: 18px; border-radius: 9px; background: #0e0a19; overflow: hidden; border: 1px solid var(--line); }
-  #meterFill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: var(--muted); transition: width .05s linear; }
-  #meterFill.voz { background: var(--ok); }
+  .meter { position: relative; height: 18px; border-radius: 9px; background: #0b0c16; overflow: hidden; border: 1px solid var(--line); }
+  #meterFill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: #3a3d52; transition: width .05s linear; }
+  #meterFill.voz { background: var(--gold); }
   #meterThr { position: absolute; top: -2px; bottom: -2px; width: 3px; background: var(--warn); left: 0; }
   #micStatus { margin: 8px 0; font-size: 14px; color: var(--muted); min-height: 20px; }
   .microw { display: flex; gap: 8px; align-items: center; margin-top: 8px; }
@@ -68,24 +69,24 @@
   #score { font-size: 64px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
   #noteName { font-size: 28px; font-weight: 700; color: var(--accent); min-width: 80px; text-align: right; }
   .bars { display: grid; grid-template-columns: 100px 1fr 34px; gap: 6px 8px; align-items: center; font-size: 13px; color: var(--muted); margin-top: 10px; }
-  .bar { height: 8px; border-radius: 4px; background: #0e0a19; overflow: hidden; }
-  .bar div { height: 100%; width: 0; background: var(--accent2); }
+  .bar { height: 8px; border-radius: 4px; background: #0b0c16; overflow: hidden; }
+  .bar div { height: 100%; width: 0; background: var(--gold); }
   .bars b { color: var(--text); text-align: right; font-variant-numeric: tabular-nums; }
-  #trail { width: 100%; height: 90px; margin-top: 10px; border-radius: 10px; background: #0e0a19; display: block; }
+  #trail { width: 100%; height: 90px; margin-top: 10px; border-radius: 10px; background: #0b0c16; display: block; }
   .actions { display: grid; grid-template-columns: 2fr 1fr; gap: 8px; }
   .actions button { min-height: 60px; white-space: nowrap; }
   .tip { font-size: 13px; color: var(--muted); margin: 0; }
 
-  #banner { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 16px); transform: translateX(-50%);
-    max-width: min(680px, 92vw); background: #2a1430; border: 1px solid var(--err); border-radius: 14px;
+  #banner { position: fixed; color: var(--text); left: 50%; bottom: calc(env(safe-area-inset-bottom) + 16px); transform: translateX(-50%);
+    max-width: min(680px, 92vw); background: #24120f; border: 1px solid var(--err); border-radius: 14px;
     padding: 14px 48px 14px 16px; z-index: 20; box-shadow: 0 10px 30px rgba(0,0,0,.5); }
-  #banner.aviso { border-color: var(--warn); background: #2a2414; }
+  #banner.aviso { border-color: var(--accent); background: #1d1a10; }
   #banner button { position: absolute; right: 6px; top: 6px; min-height: 36px; padding: 0 10px; background: transparent; border: 0; }
 
   .modal { position: fixed; inset: 0; background: rgba(5, 3, 12, .8); display: flex; align-items: center; justify-content: center; z-index: 30; padding: 20px; }
   .modal .box { width: min(520px, 100%); max-height: 90vh; overflow: auto; background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 22px; }
   .modal h3 { margin: 0 0 4px; font-size: 22px; }
-  #resNota { font-size: 72px; font-weight: 800; margin: 6px 0; background: linear-gradient(135deg, var(--accent), var(--accent2));
+  #resNota { font-size: 72px; font-weight: 800; margin: 6px 0; background: var(--gold);
     -webkit-background-clip: text; background-clip: text; color: transparent; }
   #resDet { color: var(--muted); font-size: 14px; }
   ol#rankList { padding-left: 26px; margin: 12px 0; }
@@ -97,7 +98,7 @@
 </head>
 <body>
 <header>
-  <h1>🎤 Karaokê <span>da Família</span></h1>
+  <h1>🥂 Karaokê <span>Réveillon 2027</span></h1>
   <input id="singer" placeholder="Quem vai cantar?" autocomplete="off">
   <button id="btnRank">🏆 Ranking</button>
 </header>
@@ -337,7 +338,7 @@ function updateMicStatus(text) {
     else if (micState === 'off') t = wantMic ? 'Microfone em pausa (liga sozinho ao cantar)' : 'Microfone desligado';
     else if (audio && audio.state !== 'running') t = 'Áudio pausado: toque na tela para retomar';
     else if (cal) t = 'Calibrando: silêncio por 2 segundos…';
-    else t = 'Microfone ligado. A barra verde mostra sua voz.';
+    else t = 'Microfone ligado. A barra dourada mostra sua voz.';
   }
   $('micStatus').textContent = t;
 }
@@ -464,9 +465,9 @@ function draw(now) {
   cx.setTransform(dpr, 0, 0, dpr, 0, 0);
   cx.clearRect(0, 0, w, h);
   const lo = 40, hi = 84;          // Mi2 a Dó6
-  cx.strokeStyle = 'rgba(167,159,192,.12)'; cx.lineWidth = 1;
+  cx.strokeStyle = 'rgba(232,194,106,.10)'; cx.lineWidth = 1;
   for (let m = 48; m <= hi; m += 12) { const y = h - (m - lo) / (hi - lo) * h; cx.beginPath(); cx.moveTo(0, y); cx.lineTo(w, y); cx.stroke(); }
-  cx.strokeStyle = '#ff4fa3'; cx.lineWidth = 3; cx.lineCap = 'round'; cx.lineJoin = 'round';
+  cx.strokeStyle = '#e8c26a'; cx.lineWidth = 3; cx.lineCap = 'round'; cx.lineJoin = 'round';
   cx.beginPath();
   let pen = false;
   for (let i = 0; i < trail.length; i++) {
