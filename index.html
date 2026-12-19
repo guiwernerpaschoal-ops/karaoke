@@ -46,7 +46,16 @@
     max-height: calc(100vh - 190px); max-height: calc(100dvh - 190px); }
   .video iframe, #player { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
   .overlay { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center;
-    padding: 24px; background: rgba(10, 6, 20, .88); font-size: 20px; }
+    padding: 24px; font-size: 20px; z-index: 2;
+    background: radial-gradient(500px 260px at 50% 0%, rgba(232,194,106,.18), transparent 70%), #0b0c16; }
+  .overlay p { margin: 0 0 18px; }
+  .wTitle { font-size: 34px; font-weight: 800; margin-bottom: 18px; }
+  .wTitle span { background: var(--gold); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .steps { list-style: none; padding: 0; margin: 0 auto 24px; text-align: left; display: inline-block; font-size: 18px; }
+  .steps li { display: flex; align-items: center; gap: 12px; margin: 10px 0; }
+  .steps b { flex: none; width: 32px; height: 32px; border-radius: 50%; background: var(--gold); color: #1a1406;
+    display: flex; align-items: center; justify-content: center; font-size: 16px; }
+  .overlay button.primary { padding: 0 28px; min-height: 56px; }
   #songTitle { color: var(--muted); font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .row { display: flex; gap: 8px; }
   .row input { flex: 1; }
@@ -68,7 +77,7 @@
   .scoreTop { display: flex; align-items: baseline; justify-content: space-between; }
   #score { font-size: 64px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
   #noteName { font-size: 28px; font-weight: 700; color: var(--accent); min-width: 80px; text-align: right; }
-  .bars { display: grid; grid-template-columns: 100px 1fr 34px; gap: 6px 8px; align-items: center; font-size: 13px; color: var(--muted); margin-top: 10px; }
+  .bars { display: grid; grid-template-columns: 112px 1fr 34px; gap: 6px 8px; align-items: center; font-size: 13px; color: var(--muted); margin-top: 10px; }
   .bar { height: 8px; border-radius: 4px; background: #0b0c16; overflow: hidden; }
   .bar div { height: 100%; width: 0; background: var(--gold); }
   .bars b { color: var(--text); text-align: right; font-variant-numeric: tabular-nums; }
@@ -76,6 +85,14 @@
   .actions { display: grid; grid-template-columns: 2fr 1fr; gap: 8px; }
   .actions button { min-height: 60px; white-space: nowrap; }
   .tip { font-size: 13px; color: var(--muted); margin: 0; }
+  details.ajustes { margin-top: 6px; }
+  details.ajustes summary { min-height: 44px; display: flex; align-items: center; color: var(--muted); font-size: 14px; cursor: pointer; list-style: none; }
+  details.ajustes summary::-webkit-details-marker { display: none; }
+  details.ajustes[open] summary { color: var(--text); }
+  #scoreHint { color: var(--muted); font-size: 14px; margin-top: 4px; }
+  #resFrase { font-size: 18px; font-weight: 700; margin-bottom: 4px; }
+  button.link { background: none; border: 0; color: var(--muted); font-weight: 400; text-decoration: underline; padding: 0 4px; }
+  ol#rankList.vazio { list-style: none; padding-left: 0; color: var(--muted); }
 
   #banner { position: fixed; color: var(--text); left: 50%; bottom: calc(env(safe-area-inset-bottom) + 16px); transform: translateX(-50%);
     max-width: min(680px, 92vw); background: #24120f; border: 1px solid var(--err); border-radius: 14px;
@@ -107,11 +124,24 @@
   <section class="stage">
     <div class="video">
       <div id="player"></div>
-      <div id="videoMsg" class="overlay">Cole um link do YouTube abaixo e toque em Carregar.</div>
+      <div id="welcome" class="overlay">
+        <div>
+          <div class="wTitle">Bora soltar a voz? <span>🎤</span></div>
+          <ol class="steps">
+            <li><b>1</b><span>Escolhe a música no YouTube e copia o link</span></li>
+            <li><b>2</b><span>Volta aqui e toca em <strong>Colar</strong></span></li>
+            <li><b>3</b><span>Liga o microfone e manda ver 🥂</span></li>
+          </ol><br>
+          <button id="btnWelcomeSearch" class="primary">🔎 Escolher música</button>
+        </div>
+      </div>
+      <div id="videoMsg" class="overlay hidden">
+        <div><p id="videoMsgText"></p><button id="btnOtherSong" class="primary">🔎 Escolher outra</button></div>
+      </div>
     </div>
     <div id="songTitle"></div>
     <div class="row">
-      <input id="url" placeholder="Link do YouTube ou nome da música" autocomplete="off" inputmode="url">
+      <input id="url" placeholder="Cola o link aqui (ou digita o nome da música)" autocomplete="off" inputmode="url">
       <button id="btnPaste">Colar</button>
       <button id="btnLoad">Carregar</button>
       <button id="btnSearch">🔎 Buscar</button>
@@ -121,33 +151,37 @@
   <aside class="panel">
     <div class="card">
       <h2>Microfone</h2>
-      <button id="btnMic" style="width:100%">🎙️ Ativar microfone</button>
-      <div id="micStatus">Microfone desligado</div>
+      <button id="btnMic" style="width:100%">🎙️ Ligar microfone</button>
+      <div id="micStatus">Microfone desligado. Liga aí 👆</div>
       <div class="meter" aria-label="Nível do microfone"><div id="meterFill"></div><div id="meterThr"></div></div>
-      <div class="microw hidden" id="micRow">
-        <select id="micSel" aria-label="Escolher microfone"></select>
-        <button id="btnCal">Recalibrar</button>
-      </div>
-      <label class="toggle"><input type="checkbox" id="echoTgl"> Cancelar eco</label>
       <p id="micWarn" class="warn hidden"></p>
+      <details class="ajustes">
+        <summary>⚙️ Ajustes do microfone</summary>
+        <div class="microw hidden" id="micRow">
+          <select id="micSel" aria-label="Qual microfone usar"></select>
+          <button id="btnCal">Medir barulho</button>
+        </div>
+        <label class="toggle"><input type="checkbox" id="echoTgl"> Filtrar o som da caixa</label>
+      </details>
     </div>
 
     <div class="card">
       <h2>Nota</h2>
-      <div class="scoreTop"><div id="score">0</div><div id="noteName">–</div></div>
+      <div class="scoreTop"><div id="score">0</div><div id="noteName"></div></div>
+      <div id="scoreHint">Solta a voz pra pontuar 🎶</div>
       <div class="bars">
         <span>Afinação</span><div class="bar"><div id="barA"></div></div><b id="valA">0</b>
-        <span>Presença</span><div class="bar"><div id="barP"></div></div><b id="valP">0</b>
-        <span>Estabilidade</span><div class="bar"><div id="barE"></div></div><b id="valE">0</b>
+        <span>Tempo cantando</span><div class="bar"><div id="barP"></div></div><b id="valP">0</b>
+        <span>Firmeza</span><div class="bar"><div id="barE"></div></div><b id="valE">0</b>
       </div>
       <canvas id="trail"></canvas>
     </div>
 
     <div class="actions">
-      <button id="btnSing" class="primary">▶ Cantar</button>
-      <button id="btnStop">■ Encerrar</button>
+      <button id="btnSing" class="primary" disabled>▶ Cantar</button>
+      <button id="btnStop" disabled>■ Ver nota</button>
     </div>
-    <p class="tip">Melhor com som na TV/caixa ou fone com fio. Deixe o iPad perto de quem canta.</p>
+    <p class="tip">Deixa o iPad pertinho de quem canta 🔊</p>
   </aside>
 </main>
 
@@ -156,15 +190,16 @@
 <div id="modal" class="modal hidden">
   <div class="box">
     <div id="resBox">
+      <div id="resFrase"></div>
       <h3 id="resQuem"></h3>
       <div id="resMusica" style="color:var(--muted)"></div>
       <div id="resNota">0</div>
       <div id="resDet"></div>
     </div>
-    <h3 style="margin-top:16px">🏆 Ranking deste aparelho</h3>
+    <h3 style="margin-top:16px">🏆 Ranking da festa</h3>
     <ol id="rankList"></ol>
-    <div class="row">
-      <button id="btnClearRank">Limpar ranking</button>
+    <div class="row" style="justify-content:space-between;align-items:center">
+      <button id="btnClearRank" class="link">Zerar ranking</button>
       <button id="btnCloseModal" class="primary" style="font-size:17px">Fechar</button>
     </div>
   </div>
@@ -220,7 +255,7 @@ function ensureAudioSync() {
 
 function pedirRetomada() {
   needsResume = true;
-  showMsg('O áudio foi pausado pelo iPad. Toque em qualquer lugar da tela para retomar.', 'aviso');
+  showMsg('O iPad pausou o som. Toca em qualquer lugar da tela pra voltar.', 'aviso');
 }
 
 function micErrorText(e) {
@@ -267,7 +302,7 @@ async function startMic() {
   buf = new Float32Array(analyser.fftSize);
   yinBuf = new Float32Array(analyser.fftSize - W);
   const track = stream.getAudioTracks()[0];
-  if (track) track.onended = () => { if (micState === 'on') { stopMic(); showMsg('O microfone foi desconectado.', 'aviso'); } };
+  if (track) track.onended = () => { if (micState === 'on') { stopMic(); showMsg('Opa, o microfone desconectou.', 'aviso'); } };
   micState = 'on';
   $('btnMic').textContent = '🔇 Desligar microfone';
   await fillDevices();
@@ -283,7 +318,7 @@ function stopMic() {
   clearInterval(anaTimer); anaTimer = null;
   cal = null; live.rms = 0; live.midi = null; live.voiced = false;
   micState = 'off';
-  $('btnMic').textContent = '🎙️ Ativar microfone';
+  $('btnMic').textContent = '🎙️ Ligar microfone';
   updateMicStatus();
 }
 
@@ -292,7 +327,7 @@ function restartMic() { stopMic(); ensureAudioSync(); startMic(); }
 // Desliga o mic depois de 3 min sem cantar (some o indicador laranja). Liga de novo sozinho no Cantar.
 function armIdle() {
   clearTimeout(idleTimer);
-  idleTimer = setTimeout(() => { if (!sess && micState === 'on') { stopMic(); updateMicStatus('Microfone em pausa (liga sozinho ao cantar)'); } }, 180000);
+  idleTimer = setTimeout(() => { if (!sess && micState === 'on') { stopMic(); updateMicStatus(); } }, 180000);
 }
 
 async function fillDevices() {
@@ -319,6 +354,8 @@ if (navigator.mediaDevices && navigator.mediaDevices.addEventListener) {
 $('micSel').onchange = () => { LS.set('micId', $('micSel').value); restartMic(); };
 $('echoTgl').onchange = () => { LS.set('echo', $('echoTgl').checked); if (micState === 'on') restartMic(); };
 $('btnCal').onclick = () => calibrate();
+$('btnWelcomeSearch').onclick = () => openSearch();
+$('btnOtherSong').onclick = () => { $('url').value = ''; openSearch(); };
 $('btnMic').onclick = () => {
   if (micState === 'on') { wantMic = false; stopMic(); return; }
   ensureAudioSync();            // no mesmo toque
@@ -328,17 +365,17 @@ $('btnMic').onclick = () => {
 function calibrate() {
   if (micState !== 'on') return;
   cal = { samples: [], until: performance.now() + 2000 };
-  updateMicStatus('Calibrando: silêncio por 2 segundos…');
+  updateMicStatus();
 }
 
 function updateMicStatus(text) {
   let t = text;
   if (!t) {
     if (micState === 'starting') t = 'Ligando o microfone…';
-    else if (micState === 'off') t = wantMic ? 'Microfone em pausa (liga sozinho ao cantar)' : 'Microfone desligado';
-    else if (audio && audio.state !== 'running') t = 'Áudio pausado: toque na tela para retomar';
-    else if (cal) t = 'Calibrando: silêncio por 2 segundos…';
-    else t = 'Microfone ligado. A barra dourada mostra sua voz.';
+    else if (micState === 'off') t = wantMic ? 'Microfone descansando. Liga sozinho quando você cantar.' : 'Microfone desligado. Liga aí 👆';
+    else if (audio && audio.state !== 'running') t = 'Som pausado. Toca na tela pra voltar.';
+    else if (cal) t = 'Psiu! 2 segundinhos de silêncio, tô medindo a sala…';
+    else t = 'Tô te ouvindo! A barra dourada é a sua voz.';
   }
   $('micStatus').textContent = t;
 }
@@ -437,6 +474,7 @@ function computeScore(s) {
 function renderScore() {
   const r = computeScore(sess);
   $('score').textContent = r.total;
+  $('scoreHint').classList.toggle('hidden', !!(sess && sess.V));
   [['A', r.A], ['P', r.P], ['E', r.E]].forEach(([k, v]) => {
     $('bar' + k).style.width = Math.round(v * 100) + '%';
     $('val' + k).textContent = Math.round(v * 100);
@@ -453,11 +491,12 @@ function draw(now) {
   $('meterFill').style.width = (map(live.rms) * 100).toFixed(1) + '%';
   $('meterFill').classList.toggle('voz', live.rms > threshold);
   $('meterThr').style.left = (map(threshold) * 100).toFixed(1) + '%';
+  $('meterThr').style.display = micState === 'on' ? '' : 'none';
   // nome da nota
   if (live.midi != null) {
     const n = Math.round(live.midi);
     $('noteName').textContent = NOMES[((n % 12) + 12) % 12] + (Math.floor(n / 12) - 1);
-  } else $('noteName').textContent = '–';
+  } else $('noteName').textContent = '';
   // trilha
   const dpr = window.devicePixelRatio || 1;
   const w = cv.clientWidth, h = cv.clientHeight;
@@ -484,6 +523,7 @@ function draw(now) {
 requestAnimationFrame(draw);
 
 /* ============ YouTube ============ */
+let vidErr = false;
 let yt = null, ytReady = false, currentId = LS.get('lastVid', '');
 function parseId(s) {
   s = (s || '').trim();
@@ -493,7 +533,14 @@ function parseId(s) {
 }
 function ytPlaying() { return !!(yt && ytReady && yt.getPlayerState && yt.getPlayerState() === 1); }
 function currentTitle() { try { return (yt.getVideoData() || {}).title || ''; } catch (e) { return ''; } }
-function videoMsg(t) { $('videoMsg').textContent = t || ''; $('videoMsg').classList.toggle('hidden', !t); }
+function videoMsg(t) { $('videoMsgText').textContent = t || ''; $('videoMsg').classList.toggle('hidden', !t); }
+function updateSing() {
+  $('btnSing').disabled = !(ytReady && currentId) || vidErr;
+  $('welcome').classList.toggle('hidden', !!currentId);
+  const st = ytReady && yt.getPlayerState ? yt.getPlayerState() : -1;
+  $('btnSing').textContent = st === 1 ? '⏸ Pausar' : (sess && st === 2 ? '▶ Continuar' : '▶ Cantar');
+  $('btnStop').disabled = !sess;
+}
 
 window.onYouTubeIframeAPIReady = function () {
   const pv = { playsinline: 1, rel: 0, modestbranding: 1, enablejsapi: 1 };
@@ -501,27 +548,28 @@ window.onYouTubeIframeAPIReady = function () {
   yt = new YT.Player('player', {
     width: '100%', height: '100%', playerVars: pv,
     events: {
-      onReady: () => { ytReady = true; if (currentId) loadVideo(currentId); },
+      onReady: () => { ytReady = true; if (currentId) loadVideo(currentId); updateSing(); },
       onStateChange: e => {
         if (e.data === 1) {                 // tocando
           videoMsg('');
           if (!sess || sess.id !== currentId) newSession();
           if (micState === 'off' && wantMic) startMic();
-          if (micState === 'off' && !wantMic) showMsg('Ative o microfone para valer nota.', 'aviso', 5000);
+          if (micState === 'off' && !wantMic) showMsg('Liga o microfone pra valer nota! 🎙️', 'aviso', 5000);
         }
         if (e.data === 5 || e.data === 1) $('songTitle').textContent = currentTitle();
         if (e.data === 0) finishSession();  // terminou
+        updateSing();
       },
       onError: e => {
         const msgs = {
-          101: 'Esse vídeo não deixa tocar fora do YouTube, tente outro.',
-          150: 'Esse vídeo não deixa tocar fora do YouTube, tente outro.',
-          100: 'Vídeo não encontrado ou privado, tente outro.',
-          2: 'Link inválido, confira e tente de novo.',
-          5: 'Esse vídeo não toca neste aparelho, tente outro.'
+          101: 'Esse vídeo não deixa tocar fora do YouTube. Escolhe outro! 😅',
+          150: 'Esse vídeo não deixa tocar fora do YouTube. Escolhe outro! 😅',
+          100: 'Esse vídeo sumiu ou é privado. Escolhe outro! 😅',
+          2: 'Esse link veio estranho. Confere e tenta de novo.',
+          5: 'Esse vídeo não roda neste aparelho. Escolhe outro! 😅'
         };
-        sess = null;
-        videoMsg(msgs[e.data] || ('Não deu para tocar esse vídeo (erro ' + e.data + '), tente outro.'));
+        sess = null; vidErr = true; updateSing();
+        videoMsg(msgs[e.data] || ('Não rolou tocar esse vídeo (erro ' + e.data + '). Escolhe outro!'));
       }
     }
   });
@@ -529,17 +577,18 @@ window.onYouTubeIframeAPIReady = function () {
 (function () { const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; document.head.appendChild(s); })();
 
 function loadVideo(id) {
-  currentId = id; LS.set('lastVid', id);
+  currentId = id; LS.set('lastVid', id); vidErr = false;
   sess = null; renderScore();
   videoMsg('');
   $('songTitle').textContent = '';
   yt.cueVideoById(id);
+  updateSing();
 }
 function tryLoad() {
   const v = $('url').value;
   const id = parseId(v);
-  if (!id) { if (v.trim()) openSearch(); else showMsg('Cole um link do YouTube.', 'aviso', 4000); return; }
-  if (!ytReady) { currentId = id; LS.set('lastVid', id); showMsg('O player do YouTube ainda está carregando.', 'aviso', 4000); return; }
+  if (!id) { if (v.trim()) openSearch(); else { $('url').focus(); showMsg('Cola o link do YouTube no campo 👇', 'aviso', 4000); } return; }
+  if (!ytReady) { currentId = id; LS.set('lastVid', id); showMsg('Calma, o YouTube ainda tá carregando…', 'aviso', 4000); return; }
   loadVideo(id); $('url').blur();
 }
 function openSearch() {
@@ -553,16 +602,20 @@ $('url').addEventListener('keydown', e => { if (e.key === 'Enter') tryLoad(); })
 $('url').addEventListener('paste', () => setTimeout(() => { if (parseId($('url').value)) tryLoad(); }, 0));
 $('btnPaste').onclick = async () => {
   try { $('url').value = await navigator.clipboard.readText(); tryLoad(); }
-  catch (e) { $('url').focus(); showMsg('Toque no campo e cole o link (segure > Colar).', 'aviso', 4000); }
+  catch (e) { $('url').focus(); showMsg('Segura o dedo no campo e escolhe Colar.', 'aviso', 4000); }
 };
 
 /* ============ cantar e encerrar ============ */
 $('btnSing').onclick = () => {
-  if (!ytReady) { showMsg('O player do YouTube ainda está carregando.', 'aviso', 4000); return; }
-  if (!currentId) { showMsg('Cole um link do YouTube e toque em Carregar.', 'aviso', 4000); return; }
+  if (!ytReady || !currentId) return;
+  const st = yt.getPlayerState();
+  if (st === 1) { yt.pauseVideo(); return; }          // tocando: o botão vira Pausar
   ensureAudioSync();                 // 1. áudio, síncrono
+  const nova = !sess || sess.id !== currentId;
+  if (nova && (st === 2 || st === 0)) yt.seekTo(0, true);   // rodada nova começa do início
   yt.playVideo();                    // 2. vídeo, no mesmo toque
-  if (!sess || sess.id !== currentId) newSession();
+  if (nova) newSession();
+  updateSing();
   if (micState === 'off') startMic(); // 3. só agora espera a permissão
 };
 $('btnStop').onclick = () => { if (ytReady) yt.pauseVideo(); finishSession(); };
@@ -571,8 +624,8 @@ function finishSession() {
   if (!sess) return;
   const r = computeScore(sess);
   const s = sess; sess = null;
-  armIdle();
-  if (s.V < 40) { showMsg('Não deu para dar nota: quase não ouvi voz. Confira a barra do microfone.', 'aviso', 6000); return; }
+  armIdle(); updateSing();
+  if (s.V < 40) { showMsg('Hmm, quase não ouvi ninguém cantando. Chega mais perto do iPad! 😉', 'aviso', 6000); return; }
   const entry = { nome: ($('singer').value.trim() || 'Sem nome'), musica: s.title || currentTitle() || 'Música', nota: r.total, data: Date.now() };
   const rank = LS.get('ranking', []);
   rank.push(entry); rank.sort((a, b) => b.nota - a.nota);
@@ -584,14 +637,16 @@ function finishSession() {
 function openModal(entry, r) {
   $('resBox').classList.toggle('hidden', !entry);
   if (entry) {
+    $('resFrase').textContent = entry.nota >= 90 ? 'Lenda do Réveillon! 🏆' : entry.nota >= 75 ? 'Mandou bem demais! 🎉' : entry.nota >= 50 ? 'Tá esquentando! 🔥' : 'O importante é a festa! 🥂';
     $('resQuem').textContent = entry.nome;
     $('resMusica').textContent = entry.musica;
     $('resNota').textContent = entry.nota;
-    $('resDet').textContent = 'Afinação ' + Math.round(r.A * 100) + ' · Presença ' + Math.round(r.P * 100) + ' · Estabilidade ' + Math.round(r.E * 100);
+    $('resDet').textContent = 'Afinação ' + Math.round(r.A * 100) + ' · Tempo cantando ' + Math.round(r.P * 100) + ' · Firmeza ' + Math.round(r.E * 100);
   }
   const ol = $('rankList'); ol.innerHTML = '';
   const rank = LS.get('ranking', []);
-  if (!rank.length) ol.innerHTML = '<li>Ninguém cantou ainda.</li>';
+  ol.classList.toggle('vazio', !rank.length);
+  if (!rank.length) ol.innerHTML = '<li>Ninguém cantou ainda. Quem abre os trabalhos? 🎤</li>';
   rank.slice(0, 10).forEach(x => {
     const li = document.createElement('li');
     if (entry && x.data === entry.data) li.className = 'novo';
@@ -604,7 +659,7 @@ function openModal(entry, r) {
 }
 $('btnRank').onclick = () => openModal(null);
 $('btnCloseModal').onclick = () => $('modal').classList.add('hidden');
-$('btnClearRank').onclick = () => { if (confirm('Apagar todo o ranking deste aparelho?')) { LS.set('ranking', []); openModal(null); } };
+$('btnClearRank').onclick = () => { if (confirm('Zerar o ranking da festa? Não dá pra desfazer.')) { LS.set('ranking', []); openModal(null); } };
 
 $('singer').value = LS.get('nome', '');
 $('singer').addEventListener('input', () => LS.set('nome', $('singer').value));
