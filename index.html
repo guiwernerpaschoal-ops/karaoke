@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Karaokê da Família</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Karaokê">
+<meta name="theme-color" content="#140f22">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-512.png">
+<style>
+  :root {
+    --bg: #140f22; --card: #1f1833; --line: #33294f; --text: #f4f1fb; --muted: #a79fc0;
+    --accent: #ff4fa3; --accent2: #7c5cff; --ok: #3ddc97; --warn: #ffc24b; --err: #ff6b6b;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
+    font: 16px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; }
+  input, select { -webkit-user-select: text; user-select: text; }
+  body { padding: calc(env(safe-area-inset-top) + 10px) calc(env(safe-area-inset-right) + 14px)
+    calc(env(safe-area-inset-bottom) + 10px) calc(env(safe-area-inset-left) + 14px); }
+  button, select, input { font: inherit; color: inherit; min-height: 48px; border-radius: 12px; }
+  button { border: 1px solid var(--line); background: var(--card); padding: 0 16px; cursor: pointer; font-weight: 600; }
+  button:active { transform: scale(.97); }
+  button:disabled { opacity: .45; }
+  button.primary { background: linear-gradient(135deg, var(--accent), var(--accent2)); border: 0; font-size: 20px; }
+  input, select { background: #0e0a19; border: 1px solid var(--line); padding: 0 14px; min-width: 0; }
+  .hidden { display: none !important; }
+
+  header { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  header h1 { font-size: 22px; margin: 0 auto 0 0; white-space: nowrap; }
+  header h1 span { color: var(--accent); }
+  #singer { width: 200px; }
+
+  main { display: grid; gap: 14px; grid-template-columns: 1fr; }
+  @media (min-width: 900px) { main { grid-template-columns: minmax(0, 1fr) 340px; } }
+
+  .stage { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+  .video { position: relative; width: 100%; aspect-ratio: 16 / 9; background: #000; border-radius: 16px; overflow: hidden;
+    max-height: calc(100vh - 190px); max-height: calc(100dvh - 190px); }
+  .video iframe, #player { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+  .overlay { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center;
+    padding: 24px; background: rgba(10, 6, 20, .88); font-size: 20px; }
+  #songTitle { color: var(--muted); font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row { display: flex; gap: 8px; }
+  .row input { flex: 1; }
+
+  .panel { display: flex; flex-direction: column; gap: 12px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 14px; }
+  .card h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 0 0 10px; }
+  .meter { position: relative; height: 18px; border-radius: 9px; background: #0e0a19; overflow: hidden; border: 1px solid var(--line); }
+  #meterFill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: var(--muted); transition: width .05s linear; }
+  #meterFill.voz { background: var(--ok); }
+  #meterThr { position: absolute; top: -2px; bottom: -2px; width: 3px; background: var(--warn); left: 0; }
+  #micStatus { margin: 8px 0; font-size: 14px; color: var(--muted); min-height: 20px; }
+  .microw { display: flex; gap: 8px; align-items: center; margin-top: 8px; }
+  .microw select { flex: 1; }
+  .toggle { display: flex; align-items: center; gap: 8px; min-height: 48px; font-size: 15px; }
+  .toggle input { width: 24px; height: 24px; min-height: 0; }
+  .warn { color: var(--warn); font-size: 14px; margin: 8px 0 0; }
+
+  .scoreTop { display: flex; align-items: baseline; justify-content: space-between; }
+  #score { font-size: 64px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+  #noteName { font-size: 28px; font-weight: 700; color: var(--accent); min-width: 80px; text-align: right; }
+  .bars { display: grid; grid-template-columns: 100px 1fr 34px; gap: 6px 8px; align-items: center; font-size: 13px; color: var(--muted); margin-top: 10px; }
+  .bar { height: 8px; border-radius: 4px; background: #0e0a19; overflow: hidden; }
+  .bar div { height: 100%; width: 0; background: var(--accent2); }
+  .bars b { color: var(--text); text-align: right; font-variant-numeric: tabular-nums; }
+  #trail { width: 100%; height: 90px; margin-top: 10px; border-radius: 10px; background: #0e0a19; display: block; }
+  .actions { display: grid; grid-template-columns: 2fr 1fr; gap: 8px; }
+  .actions button { min-height: 60px; white-space: nowrap; }
+  .tip { font-size: 13px; color: var(--muted); margin: 0; }
+
+  #banner { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 16px); transform: translateX(-50%);
+    max-width: min(680px, 92vw); background: #2a1430; border: 1px solid var(--err); border-radius: 14px;
+    padding: 14px 48px 14px 16px; z-index: 20; box-shadow: 0 10px 30px rgba(0,0,0,.5); }
+  #banner.aviso { border-color: var(--warn); background: #2a2414; }
+  #banner button { position: absolute; right: 6px; top: 6px; min-height: 36px; padding: 0 10px; background: transparent; border: 0; }
+
+  .modal { position: fixed; inset: 0; background: rgba(5, 3, 12, .8); display: flex; align-items: center; justify-content: center; z-index: 30; padding: 20px; }
+  .modal .box { width: min(520px, 100%); max-height: 90vh; overflow: auto; background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 22px; }
+  .modal h3 { margin: 0 0 4px; font-size: 22px; }
+  #resNota { font-size: 72px; font-weight: 800; margin: 6px 0; background: linear-gradient(135deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text; background-clip: text; color: transparent; }
+  #resDet { color: var(--muted); font-size: 14px; }
+  ol#rankList { padding-left: 26px; margin: 12px 0; }
+  ol#rankList li { padding: 6px 0; border-bottom: 1px solid var(--line); }
+  ol#rankList li.novo { color: var(--accent); font-weight: 700; }
+  ol#rankList small { color: var(--muted); display: block; font-weight: 400; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .modal .row { justify-content: flex-end; margin-top: 12px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>🎤 Karaokê <span>da Família</span></h1>
+  <input id="singer" placeholder="Quem vai cantar?" autocomplete="off">
+  <button id="btnRank">🏆 Ranking</button>
+</header>
+
+<main>
+  <section class="stage">
+    <div class="video">
+      <div id="player"></div>
+      <div id="videoMsg" class="overlay">Cole um link do YouTube abaixo e toque em Carregar.</div>
+    </div>
+    <div id="songTitle"></div>
+    <div class="row">
+      <input id="url" placeholder="Link do YouTube ou nome da música" autocomplete="off" inputmode="url">
+      <button id="btnPaste">Colar</button>
+      <button id="btnLoad">Carregar</button>
+      <button id="btnSearch">🔎 Buscar</button>
+    </div>
+  </section>
+
+  <aside class="panel">
+    <div class="card">
+      <h2>Microfone</h2>
+      <button id="btnMic" style="width:100%">🎙️ Ativar microfone</button>
+      <div id="micStatus">Microfone desligado</div>
+      <div class="meter" aria-label="Nível do microfone"><div id="meterFill"></div><div id="meterThr"></div></div>
+      <div class="microw hidden" id="micRow">
+        <select id="micSel" aria-label="Escolher microfone"></select>
+        <button id="btnCal">Recalibrar</button>
+      </div>
+      <label class="toggle"><input type="checkbox" id="echoTgl"> Cancelar eco</label>
+      <p id="micWarn" class="warn hidden"></p>
+    </div>
+
+    <div class="card">
+      <h2>Nota</h2>
+      <div class="scoreTop"><div id="score">0</div><div id="noteName">–</div></div>
+      <div class="bars">
+        <span>Afinação</span><div class="bar"><div id="barA"></div></div><b id="valA">0</b>
+        <span>Presença</span><div class="bar"><div id="barP"></div></div><b id="valP">0</b>
+        <span>Estabilidade</span><div class="bar"><div id="barE"></div></div><b id="valE">0</b>
+      </div>
+      <canvas id="trail"></canvas>
+    </div>
+
+    <div class="actions">
+      <button id="btnSing" class="primary">▶ Cantar</button>
+      <button id="btnStop">■ Encerrar</button>
+    </div>
+    <p class="tip">Melhor com som na TV/caixa ou fone com fio. Deixe o iPad perto de quem canta.</p>
+  </aside>
+</main>
+
+<div id="banner" class="hidden"><span id="bannerText"></span><button id="bannerClose" aria-label="Fechar">✕</button></div>
+
+<div id="modal" class="modal hidden">
+  <div class="box">
+    <div id="resBox">
+      <h3 id="resQuem"></h3>
+      <div id="resMusica" style="color:var(--muted)"></div>
+      <div id="resNota">0</div>
+      <div id="resDet"></div>
+    </div>
+    <h3 style="margin-top:16px">🏆 Ranking deste aparelho</h3>
+    <ol id="rankList"></ol>
+    <div class="row">
+      <button id="btnClearRank">Limpar ranking</button>
+      <button id="btnCloseModal" class="primary" style="font-size:17px">Fechar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+'use strict';
+/* ============ utilidades ============ */
+const $ = id => document.getElementById(id);
+const LS = {
+  get(k, d) { try { const v = localStorage.getItem('kf_' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem('kf_' + k, JSON.stringify(v)); } catch (e) {} }
+};
+let bannerTimer = null;
+function showMsg(text, kind = 'erro', ms = 0) {
+  $('bannerText').textContent = text;
+  $('banner').className = kind === 'aviso' ? 'aviso' : '';
+  clearTimeout(bannerTimer);
+  if (ms) bannerTimer = setTimeout(hideMsg, ms);
+}
+function hideMsg() { $('banner').className = 'hidden'; }
+$('bannerClose').onclick = hideMsg;
+
+/* ============ áudio e microfone ============ */
+const AC = window.AudioContext || window.webkitAudioContext;
+let audio = null, stream = null, source = null, analyser = null, sink = null, buf = null, yinBuf = null;
+let micState = 'off';          // off | starting | on
+let wantMic = false;           // a pessoa já ativou nesta sessão
+let needsResume = false;       // iOS interrompeu ou a página voltou do fundo
+let threshold = LS.get('thr', 0.01);
+let cal = null;                // calibração em andamento
+let calibradoAgora = false;    // já calibrou nesta abertura do app
+let anaTimer = null, idleTimer = null;
+const live = { rms: 0, midi: null, voiced: false };
+const trail = [];              // histórico de notas (20 por segundo)
+const W = 1024;                // janela de análise
+
+$('echoTgl').checked = LS.get('echo', false);
+
+// Sempre síncrono: tem que rodar dentro do toque, antes de qualquer await.
+function ensureAudioSync() {
+  if (!AC) return null;
+  if (!audio) {
+    audio = new AC();
+    audio.onstatechange = () => {
+      if (audio.state !== 'running' && micState === 'on') pedirRetomada();
+      updateMicStatus();
+    };
+  }
+  if (audio.state !== 'running') { try { audio.resume().catch(() => {}); } catch (e) {} }
+  return audio;
+}
+
+function pedirRetomada() {
+  needsResume = true;
+  showMsg('O áudio foi pausado pelo iPad. Toque em qualquer lugar da tela para retomar.', 'aviso');
+}
+
+function micErrorText(e) {
+  switch (e && e.name) {
+    case 'NotAllowedError': case 'SecurityError':
+      return 'Microfone bloqueado. Vá em Ajustes > Safari > Microfone, ou no ícone aA da barra de endereço > Configurações do site > Microfone > Permitir.';
+    case 'NotFoundError': case 'OverconstrainedError':
+      return 'Nenhum microfone encontrado.';
+    case 'NotReadableError': case 'AbortError':
+      return 'Microfone em uso por outro app.';
+    default:
+      return 'Não deu para ligar o microfone (' + ((e && e.name) || 'erro') + ').';
+  }
+}
+
+async function startMic() {
+  if (micState !== 'off') return;
+  if (!window.isSecureContext || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    showMsg('Abra pelo link https.'); return;
+  }
+  if (!ensureAudioSync()) { showMsg('Este navegador não tem suporte a áudio.'); return; }
+  micState = 'starting'; updateMicStatus();
+  const devId = LS.get('micId', '');
+  const echo = $('echoTgl').checked;
+  const audioC = { echoCancellation: echo, noiseSuppression: echo, autoGainControl: false };
+  if (devId) audioC.deviceId = { exact: devId };
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ audio: audioC });
+  } catch (e) {
+    micState = 'off';
+    if (devId && (e.name === 'OverconstrainedError' || e.name === 'NotFoundError')) {
+      LS.set('micId', ''); return startMic();        // microfone salvo sumiu: usa o padrão
+    }
+    showMsg(micErrorText(e)); updateMicStatus(); return;
+  }
+  wantMic = true; needsResume = false;
+  hideMsg();
+  if (audio.state !== 'running') { try { await audio.resume(); } catch (e) {} }
+  source = audio.createMediaStreamSource(stream);
+  analyser = audio.createAnalyser();
+  analyser.fftSize = 2048; analyser.smoothingTimeConstant = 0;
+  sink = audio.createGain(); sink.gain.value = 0;  // garante que o grafo processe, sem tocar nada
+  source.connect(analyser); analyser.connect(sink); sink.connect(audio.destination);
+  buf = new Float32Array(analyser.fftSize);
+  yinBuf = new Float32Array(analyser.fftSize - W);
+  const track = stream.getAudioTracks()[0];
+  if (track) track.onended = () => { if (micState === 'on') { stopMic(); showMsg('O microfone foi desconectado.', 'aviso'); } };
+  micState = 'on';
+  $('btnMic').textContent = '🔇 Desligar microfone';
+  await fillDevices();
+  startAnalysis();
+  if (!calibradoAgora) { calibradoAgora = true; calibrate(); }   // calibra ao ativar; nas retomadas usa o limiar já medido
+  armIdle();
+}
+
+function stopMic() {
+  if (stream) stream.getTracks().forEach(t => t.stop());
+  try { source && source.disconnect(); analyser && analyser.disconnect(); sink && sink.disconnect(); } catch (e) {}
+  stream = source = analyser = sink = null;
+  clearInterval(anaTimer); anaTimer = null;
+  cal = null; live.rms = 0; live.midi = null; live.voiced = false;
+  micState = 'off';
+  $('btnMic').textContent = '🎙️ Ativar microfone';
+  updateMicStatus();
+}
+
+function restartMic() { stopMic(); ensureAudioSync(); startMic(); }
+
+// Desliga o mic depois de 3 min sem cantar (some o indicador laranja). Liga de novo sozinho no Cantar.
+function armIdle() {
+  clearTimeout(idleTimer);
+  idleTimer = setTimeout(() => { if (!sess && micState === 'on') { stopMic(); updateMicStatus('Microfone em pausa (liga sozinho ao cantar)'); } }, 180000);
+}
+
+async function fillDevices() {
+  let list = [];
+  try { list = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'audioinput'); } catch (e) {}
+  const track = stream && stream.getAudioTracks()[0];
+  const cur = (track && track.getSettings && track.getSettings().deviceId) || LS.get('micId', '');
+  const sel = $('micSel'); sel.innerHTML = '';
+  list.forEach((d, i) => {
+    const o = document.createElement('option');
+    o.value = d.deviceId; o.textContent = d.label || ('Microfone ' + (i + 1));
+    if (d.deviceId === cur) o.selected = true;
+    sel.appendChild(o);
+  });
+  $('micRow').classList.toggle('hidden', list.length === 0);
+  const label = (track && track.label) || (sel.selectedOptions[0] && sel.selectedOptions[0].textContent) || '';
+  const bt = /bluetooth|airpods|beats|headset|hands|buds|jbl|\bbt\b/i.test(label);
+  $('micWarn').textContent = bt ? 'Fone ou caixa Bluetooth com microfone cai para qualidade de ligação no iOS (som abafado e nota pior). Prefira microfone com fio ou o do próprio iPad.' : '';
+  $('micWarn').classList.toggle('hidden', !bt);
+}
+if (navigator.mediaDevices && navigator.mediaDevices.addEventListener) {
+  navigator.mediaDevices.addEventListener('devicechange', () => { if (micState === 'on') fillDevices(); });
+}
+$('micSel').onchange = () => { LS.set('micId', $('micSel').value); restartMic(); };
+$('echoTgl').onchange = () => { LS.set('echo', $('echoTgl').checked); if (micState === 'on') restartMic(); };
+$('btnCal').onclick = () => calibrate();
+$('btnMic').onclick = () => {
+  if (micState === 'on') { wantMic = false; stopMic(); return; }
+  ensureAudioSync();            // no mesmo toque
+  startMic();
+};
+
+function calibrate() {
+  if (micState !== 'on') return;
+  cal = { samples: [], until: performance.now() + 2000 };
+  updateMicStatus('Calibrando: silêncio por 2 segundos…');
+}
+
+function updateMicStatus(text) {
+  let t = text;
+  if (!t) {
+    if (micState === 'starting') t = 'Ligando o microfone…';
+    else if (micState === 'off') t = wantMic ? 'Microfone em pausa (liga sozinho ao cantar)' : 'Microfone desligado';
+    else if (audio && audio.state !== 'running') t = 'Áudio pausado: toque na tela para retomar';
+    else if (cal) t = 'Calibrando: silêncio por 2 segundos…';
+    else t = 'Microfone ligado. A barra verde mostra sua voz.';
+  }
+  $('micStatus').textContent = t;
+}
+
+/* ============ detecção de nota (YIN, 20 vezes por segundo) ============ */
+function startAnalysis() {
+  clearInterval(anaTimer);
+  anaTimer = setInterval(analyze, 50);
+}
+
+function yin(x, sr) {
+  const tauMin = Math.max(2, Math.floor(sr / 1000));
+  const tauMax = Math.min(Math.ceil(sr / 80), x.length - W - 1);
+  const d = yinBuf;
+  d[0] = 1;
+  let run = 0;
+  for (let tau = 1; tau <= tauMax; tau++) {
+    let s = 0;
+    for (let j = 0; j < W; j++) { const df = x[j] - x[j + tau]; s += df * df; }
+    run += s;
+    d[tau] = run > 0 ? s * tau / run : 1;
+  }
+  let tau = -1;
+  for (let t = tauMin; t <= tauMax; t++) {
+    if (d[t] < 0.15) { while (t + 1 <= tauMax && d[t + 1] < d[t]) t++; tau = t; break; }
+  }
+  if (tau < 0) return null;
+  let better = tau;
+  if (tau > 1 && tau < tauMax) {
+    const a = d[tau - 1], b = d[tau], c = d[tau + 1], den = a + c - 2 * b;
+    if (den !== 0) better = tau + (a - c) / (2 * den);
+  }
+  return { f: sr / better, conf: 1 - d[tau] };
+}
+
+function analyze() {
+  if (!analyser || !audio || audio.state !== 'running') return;
+  analyser.getFloatTimeDomainData(buf);
+  let sum = 0;
+  for (let i = 0; i < buf.length; i++) sum += buf[i] * buf[i];
+  const rms = Math.sqrt(sum / buf.length);
+  live.rms = rms;
+
+  if (cal) {
+    cal.samples.push(rms);
+    if (performance.now() >= cal.until) {
+      const s = cal.samples.slice().sort((a, b) => a - b);
+      const noise = s[Math.floor(s.length * 0.8)] || 0;
+      threshold = Math.max(0.004, noise * 2.5);
+      LS.set('thr', threshold); LS.set('calibrado', true);
+      cal = null; updateMicStatus();
+    }
+    live.midi = null; live.voiced = false;
+    trail.push(null); if (trail.length > 120) trail.shift();
+    return;
+  }
+
+  let midi = null;
+  if (rms > threshold) {
+    const r = yin(buf, audio.sampleRate);
+    if (r && r.f >= 80 && r.f <= 1000) midi = 69 + 12 * Math.log2(r.f / 440);
+  }
+  live.midi = midi; live.voiced = midi != null;
+  trail.push(midi); if (trail.length > 120) trail.shift();
+  if (sess && ytPlaying()) scoreFrame(midi);
+}
+
+/* ============ nota ============ */
+let sess = null;
+function newSession() {
+  sess = { id: currentId, title: currentTitle(), T: 0, V: 0, acc: 0, stab: 0, stabN: 0, prev: null };
+  clearTimeout(idleTimer);
+  renderScore();
+}
+function scoreFrame(midi) {
+  sess.T++;
+  if (midi == null) { sess.prev = null; return; }
+  sess.V++;
+  const cents = Math.abs((midi - Math.round(midi)) * 100);          // 0 a 50
+  sess.acc += cents <= 10 ? 1 : Math.max(0, 1 - (cents - 10) / 40);
+  const m100 = midi * 100;
+  if (sess.prev != null) {
+    const dl = Math.abs(m100 - sess.prev);
+    if (dl < 150) { sess.stab += Math.max(0, 1 - Math.max(0, dl - 10) / 80); sess.stabN++; }   // salto maior = troca de nota, não conta
+  }
+  sess.prev = m100;
+}
+function computeScore(s) {
+  if (!s || !s.T) return { total: 0, A: 0, P: 0, E: 0 };
+  const A = s.V ? s.acc / s.V : 0;
+  const P = Math.min(1, (s.V / s.T) / 0.45);       // cantar 45% do tempo já vale presença cheia (música tem partes sem voz)
+  const E = s.stabN ? s.stab / s.stabN : 0;
+  const peso = Math.min(1, s.V / 40);              // precisa de uns 2 s de voz para a nota valer inteira
+  return { total: Math.round(100 * (0.6 * A + 0.25 * P + 0.15 * E) * peso), A, P, E };
+}
+function renderScore() {
+  const r = computeScore(sess);
+  $('score').textContent = r.total;
+  [['A', r.A], ['P', r.P], ['E', r.E]].forEach(([k, v]) => {
+    $('bar' + k).style.width = Math.round(v * 100) + '%';
+    $('val' + k).textContent = Math.round(v * 100);
+  });
+}
+
+/* ============ desenho (60 fps) ============ */
+const NOMES = ['Dó', 'Dó#', 'Ré', 'Ré#', 'Mi', 'Fá', 'Fá#', 'Sol', 'Sol#', 'Lá', 'Lá#', 'Si'];
+const cv = $('trail'), cx = cv.getContext('2d');
+let lastScoreDraw = 0;
+function draw(now) {
+  // medidor
+  const map = v => Math.min(1, Math.sqrt(v / 0.25));
+  $('meterFill').style.width = (map(live.rms) * 100).toFixed(1) + '%';
+  $('meterFill').classList.toggle('voz', live.rms > threshold);
+  $('meterThr').style.left = (map(threshold) * 100).toFixed(1) + '%';
+  // nome da nota
+  if (live.midi != null) {
+    const n = Math.round(live.midi);
+    $('noteName').textContent = NOMES[((n % 12) + 12) % 12] + (Math.floor(n / 12) - 1);
+  } else $('noteName').textContent = '–';
+  // trilha
+  const dpr = window.devicePixelRatio || 1;
+  const w = cv.clientWidth, h = cv.clientHeight;
+  if (cv.width !== Math.round(w * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+  cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  cx.clearRect(0, 0, w, h);
+  const lo = 40, hi = 84;          // Mi2 a Dó6
+  cx.strokeStyle = 'rgba(167,159,192,.12)'; cx.lineWidth = 1;
+  for (let m = 48; m <= hi; m += 12) { const y = h - (m - lo) / (hi - lo) * h; cx.beginPath(); cx.moveTo(0, y); cx.lineTo(w, y); cx.stroke(); }
+  cx.strokeStyle = '#ff4fa3'; cx.lineWidth = 3; cx.lineCap = 'round'; cx.lineJoin = 'round';
+  cx.beginPath();
+  let pen = false;
+  for (let i = 0; i < trail.length; i++) {
+    const m = trail[i];
+    if (m == null) { pen = false; continue; }
+    const x = w - (trail.length - 1 - i) * (w / 119);
+    const y = h - (Math.max(lo, Math.min(hi, m)) - lo) / (hi - lo) * h;
+    if (pen) cx.lineTo(x, y); else { cx.moveTo(x, y); pen = true; }
+  }
+  cx.stroke();
+  if (sess && now - lastScoreDraw > 200) { renderScore(); lastScoreDraw = now; }
+  requestAnimationFrame(draw);
+}
+requestAnimationFrame(draw);
+
+/* ============ YouTube ============ */
+let yt = null, ytReady = false, currentId = LS.get('lastVid', '');
+function parseId(s) {
+  s = (s || '').trim();
+  if (/^[A-Za-z0-9_-]{11}$/.test(s)) return s;
+  const m = s.match(/(?:[?&]v=|youtu\.be\/|\/shorts\/|\/embed\/|\/live\/)([A-Za-z0-9_-]{11})/);
+  return m ? m[1] : null;
+}
+function ytPlaying() { return !!(yt && ytReady && yt.getPlayerState && yt.getPlayerState() === 1); }
+function currentTitle() { try { return (yt.getVideoData() || {}).title || ''; } catch (e) { return ''; } }
+function videoMsg(t) { $('videoMsg').textContent = t || ''; $('videoMsg').classList.toggle('hidden', !t); }
+
+window.onYouTubeIframeAPIReady = function () {
+  const pv = { playsinline: 1, rel: 0, modestbranding: 1, enablejsapi: 1 };
+  if (/^https?:$/.test(location.protocol)) pv.origin = location.origin;
+  yt = new YT.Player('player', {
+    width: '100%', height: '100%', playerVars: pv,
+    events: {
+      onReady: () => { ytReady = true; if (currentId) loadVideo(currentId); },
+      onStateChange: e => {
+        if (e.data === 1) {                 // tocando
+          videoMsg('');
+          if (!sess || sess.id !== currentId) newSession();
+          if (micState === 'off' && wantMic) startMic();
+          if (micState === 'off' && !wantMic) showMsg('Ative o microfone para valer nota.', 'aviso', 5000);
+        }
+        if (e.data === 5 || e.data === 1) $('songTitle').textContent = currentTitle();
+        if (e.data === 0) finishSession();  // terminou
+      },
+      onError: e => {
+        const msgs = {
+          101: 'Esse vídeo não deixa tocar fora do YouTube, tente outro.',
+          150: 'Esse vídeo não deixa tocar fora do YouTube, tente outro.',
+          100: 'Vídeo não encontrado ou privado, tente outro.',
+          2: 'Link inválido, confira e tente de novo.',
+          5: 'Esse vídeo não toca neste aparelho, tente outro.'
+        };
+        sess = null;
+        videoMsg(msgs[e.data] || ('Não deu para tocar esse vídeo (erro ' + e.data + '), tente outro.'));
+      }
+    }
+  });
+};
+(function () { const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; document.head.appendChild(s); })();
+
+function loadVideo(id) {
+  currentId = id; LS.set('lastVid', id);
+  sess = null; renderScore();
+  videoMsg('');
+  $('songTitle').textContent = '';
+  yt.cueVideoById(id);
+}
+function tryLoad() {
+  const v = $('url').value;
+  const id = parseId(v);
+  if (!id) { if (v.trim()) openSearch(); else showMsg('Cole um link do YouTube.', 'aviso', 4000); return; }
+  if (!ytReady) { currentId = id; LS.set('lastVid', id); showMsg('O player do YouTube ainda está carregando.', 'aviso', 4000); return; }
+  loadVideo(id); $('url').blur();
+}
+function openSearch() {
+  const q = $('url').value.trim();
+  const termo = parseId(q) ? '' : q;
+  window.open('https://www.youtube.com/results?search_query=' + encodeURIComponent((termo ? termo + ' ' : '') + 'karaokê'), '_blank');
+}
+$('btnLoad').onclick = tryLoad;
+$('btnSearch').onclick = openSearch;
+$('url').addEventListener('keydown', e => { if (e.key === 'Enter') tryLoad(); });
+$('url').addEventListener('paste', () => setTimeout(() => { if (parseId($('url').value)) tryLoad(); }, 0));
+$('btnPaste').onclick = async () => {
+  try { $('url').value = await navigator.clipboard.readText(); tryLoad(); }
+  catch (e) { $('url').focus(); showMsg('Toque no campo e cole o link (segure > Colar).', 'aviso', 4000); }
+};
+
+/* ============ cantar e encerrar ============ */
+$('btnSing').onclick = () => {
+  if (!ytReady) { showMsg('O player do YouTube ainda está carregando.', 'aviso', 4000); return; }
+  if (!currentId) { showMsg('Cole um link do YouTube e toque em Carregar.', 'aviso', 4000); return; }
+  ensureAudioSync();                 // 1. áudio, síncrono
+  yt.playVideo();                    // 2. vídeo, no mesmo toque
+  if (!sess || sess.id !== currentId) newSession();
+  if (micState === 'off') startMic(); // 3. só agora espera a permissão
+};
+$('btnStop').onclick = () => { if (ytReady) yt.pauseVideo(); finishSession(); };
+
+function finishSession() {
+  if (!sess) return;
+  const r = computeScore(sess);
+  const s = sess; sess = null;
+  armIdle();
+  if (s.V < 40) { showMsg('Não deu para dar nota: quase não ouvi voz. Confira a barra do microfone.', 'aviso', 6000); return; }
+  const entry = { nome: ($('singer').value.trim() || 'Sem nome'), musica: s.title || currentTitle() || 'Música', nota: r.total, data: Date.now() };
+  const rank = LS.get('ranking', []);
+  rank.push(entry); rank.sort((a, b) => b.nota - a.nota);
+  LS.set('ranking', rank.slice(0, 50));
+  openModal(entry, r);
+}
+
+/* ============ ranking ============ */
+function openModal(entry, r) {
+  $('resBox').classList.toggle('hidden', !entry);
+  if (entry) {
+    $('resQuem').textContent = entry.nome;
+    $('resMusica').textContent = entry.musica;
+    $('resNota').textContent = entry.nota;
+    $('resDet').textContent = 'Afinação ' + Math.round(r.A * 100) + ' · Presença ' + Math.round(r.P * 100) + ' · Estabilidade ' + Math.round(r.E * 100);
+  }
+  const ol = $('rankList'); ol.innerHTML = '';
+  const rank = LS.get('ranking', []);
+  if (!rank.length) ol.innerHTML = '<li>Ninguém cantou ainda.</li>';
+  rank.slice(0, 10).forEach(x => {
+    const li = document.createElement('li');
+    if (entry && x.data === entry.data) li.className = 'novo';
+    li.textContent = x.nome + ': ' + x.nota;
+    const sm = document.createElement('small');
+    sm.textContent = x.musica + ' · ' + new Date(x.data).toLocaleDateString('pt-BR');
+    li.appendChild(sm); ol.appendChild(li);
+  });
+  $('modal').classList.remove('hidden');
+}
+$('btnRank').onclick = () => openModal(null);
+$('btnCloseModal').onclick = () => $('modal').classList.add('hidden');
+$('btnClearRank').onclick = () => { if (confirm('Apagar todo o ranking deste aparelho?')) { LS.set('ranking', []); openModal(null); } };
+
+$('singer').value = LS.get('nome', '');
+$('singer').addEventListener('input', () => LS.set('nome', $('singer').value));
+
+/* ============ ciclo de vida (tela bloqueada, ligação, outro app) ============ */
+let voltarMic = false;
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    if (micState === 'on') { voltarMic = true; stopMic(); }
+  } else if (voltarMic || needsResume) {
+    voltarMic = false;
+    ensureAudioSync();
+    startMic().then(() => { if (audio && audio.state !== 'running') pedirRetomada(); });
+  }
+});
+// Qualquer toque retoma o áudio que o iOS pausou.
+document.addEventListener('click', () => {
+  if (audio && audio.state !== 'running') ensureAudioSync();
+  if (needsResume) {
+    needsResume = false; hideMsg();
+    if (micState === 'off' && wantMic) startMic();
+  }
+}, true);
+window.addEventListener('pagehide', () => stopMic());
+
+if (!window.isSecureContext) showMsg('Abra pelo link https.');
+</script>
+</body>
+</html>

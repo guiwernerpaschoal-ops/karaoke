@@ -1,0 +1,15 @@
+{
+  "name": "Karaokê da Família",
+  "short_name": "Karaokê",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#140f22",
+  "theme_color": "#140f22",
+  "lang": "pt-BR",
+  "icons": [
+    { "src": "icon-180.png", "sizes": "180x180", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
