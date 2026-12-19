@@ -9,6 +9,17 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Réveillon 2027">
 <meta name="theme-color" content="#07080f">
+<meta name="description" content="Escolhe a música, solta a voz e vê quem leva o ranking da festa.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://guiwernerpaschoal-ops.github.io/karaoke/">
+<meta property="og:title" content="🥂 Karaokê Réveillon 2027">
+<meta property="og:description" content="Escolhe a música, solta a voz e vê quem leva o ranking da festa. Bora?">
+<meta property="og:image" content="https://guiwernerpaschoal-ops.github.io/karaoke/og.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="pt_BR">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/png" href="icon-512.png">
@@ -110,6 +121,36 @@
   #resFrase { font-size: 18px; font-weight: 700; margin-bottom: 4px; }
   button.link { background: none; border: 0; color: var(--muted); font-weight: 400; text-decoration: underline; padding: 0 4px; }
   ol#rankList.vazio { list-style: none; padding-left: 0; color: var(--muted); }
+  /* Boas-vindas nunca é cortada: a caixa cresce para caber os passos */
+  .video:has(#welcome:not(.hidden)) { aspect-ratio: auto; min-height: 380px; max-height: none; }
+  .video:has(#welcome:not(.hidden)) #welcome { position: relative; min-height: 380px; }
+
+  /* Uma coluna (celular e tablet em pé): Cantar fica sempre à mão, preso embaixo */
+  @media (max-width: 899px) {
+    body { padding-bottom: calc(env(safe-area-inset-bottom) + 96px); }
+    .actions { position: fixed; left: 0; right: 0; bottom: 0; z-index: 15; padding: 10px calc(env(safe-area-inset-right) + 14px) calc(env(safe-area-inset-bottom) + 10px) calc(env(safe-area-inset-left) + 14px);
+      background: rgba(7, 8, 15, .92); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); border-top: 1px solid var(--line); }
+    #banner { bottom: calc(env(safe-area-inset-bottom) + 100px); }
+    #pasteBig { bottom: calc(env(safe-area-inset-bottom) + 100px); }
+  }
+
+  /* Celular */
+  @media (max-width: 640px) {
+    header { flex-wrap: wrap; }
+    header h1 { flex: 1 0 100%; font-size: 20px; }
+    #singer { flex: 1; width: auto; }
+    .row { flex-wrap: wrap; }
+    .row input { flex: 1 0 100%; }
+    .row button { flex: 1; padding: 0 8px; }
+    .wTitle { font-size: 26px; }
+    .steps { font-size: 16px; }
+    .overlay { padding: 16px; }
+    #songWarn { flex-wrap: wrap; }
+    #songWarn button { flex: 1 0 100%; }
+    #score { font-size: 52px; }
+    .resGrid { grid-template-columns: 1fr 1fr; gap: 8px; }
+    .modal .box { padding: 18px; }
+  }
 
   #banner { position: fixed; color: var(--text); left: 50%; bottom: calc(env(safe-area-inset-bottom) + 16px); transform: translateX(-50%);
     max-width: min(680px, 92vw); background: #24120f; border: 1px solid var(--err); border-radius: 14px;
@@ -555,7 +596,8 @@ function draw(now) {
 requestAnimationFrame(draw);
 
 /* ============ YouTube ============ */
-let vidErr = false;
+let vidErr = false, pedindoPlay = 0, avisouAnuncio = false;
+setInterval(() => { if (pedindoPlay) updateSing(); }, 1000);   // percebe anúncio antes da música
 let yt = null, ytReady = false, currentId = '';   // sempre abre na tela inicial
 function parseId(s) {
   s = (s || '').trim();
@@ -570,7 +612,9 @@ function updateSing() {
   $('btnSing').disabled = !(ytReady && currentId) || vidErr;
   $('welcome').classList.toggle('hidden', !!currentId);
   const st = ytReady && yt.getPlayerState ? yt.getPlayerState() : -1;
-  $('btnSing').textContent = st === 1 ? '⏸ Pausar' : (sess && st === 2 ? '▶ Continuar' : '▶ Cantar');
+  const anuncio = pedindoPlay && st !== 1 && st !== 2 && st !== 0 && Date.now() - pedindoPlay > 1500;
+  $('btnSing').textContent = st === 1 ? '⏸ Pausar' : anuncio ? '⏳ Anúncio do YouTube…' : (sess && st === 2 ? '▶ Continuar' : '▶ Cantar');
+  if (anuncio && !avisouAnuncio) { avisouAnuncio = true; showMsg('Tá passando anúncio do YouTube. A nota começa junto com a música. Dá pra pular tocando em "Pular" no vídeo.', 'aviso', 8000); }
   $('btnStop').disabled = !sess;
 }
 
@@ -582,6 +626,7 @@ window.onYouTubeIframeAPIReady = function () {
     events: {
       onReady: () => { ytReady = true; if (currentId) loadVideo(currentId); updateSing(); },
       onStateChange: e => {
+        if (e.data === 1 || e.data === 2 || e.data === 0) pedindoPlay = 0;
         if (e.data === 1) {                 // tocando
           videoMsg('');
           if (!sess || sess.id !== currentId) newSession();
@@ -609,7 +654,7 @@ window.onYouTubeIframeAPIReady = function () {
 (function () { const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; document.head.appendChild(s); })();
 
 function loadVideo(id) {
-  currentId = id; vidErr = false;
+  currentId = id; vidErr = false; pedindoPlay = 0; avisouAnuncio = false;
   sess = null; renderScore();
   videoMsg('');
   $('songTitle').textContent = '';
@@ -732,7 +777,7 @@ renderBusca();
 $('home').onclick = () => {
   if (sess) finishSession();
   if (ytReady) { try { yt.stopVideo(); } catch (e) {} }
-  currentId = ''; vidErr = false;
+  currentId = ''; vidErr = false; pedindoPlay = 0;
   $('songTitle').textContent = ''; $('songWarn').classList.add('hidden');
   $('results').classList.add('hidden'); videoMsg(''); $('url').value = '';
   updateSing();
@@ -755,6 +800,7 @@ $('btnSing').onclick = () => {
   const nova = !sess || sess.id !== currentId;
   if (nova && (st === 2 || st === 0)) yt.seekTo(0, true);   // rodada nova começa do início
   yt.playVideo();                    // 2. vídeo, no mesmo toque
+  pedindoPlay = Date.now();
   if (nova) newSession();
   updateSing();
   if (micState === 'off') startMic(); // 3. só agora espera a permissão
