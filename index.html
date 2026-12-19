@@ -34,7 +34,7 @@
   .hidden { display: none !important; }
 
   header { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
-  header h1 { font-size: 22px; margin: 0 auto 0 0; white-space: nowrap; font-weight: 700; letter-spacing: .01em; }
+  header h1 { cursor: pointer; font-size: 22px; margin: 0 auto 0 0; white-space: nowrap; font-weight: 700; letter-spacing: .01em; }
   header h1 span { background: var(--gold); -webkit-background-clip: text; background-clip: text; color: transparent; font-weight: 800; }
   #singer { width: 200px; }
 
@@ -57,6 +57,23 @@
     display: flex; align-items: center; justify-content: center; font-size: 16px; }
   .overlay button.primary { padding: 0 28px; min-height: 56px; }
   #songTitle { color: var(--muted); font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #songWarn { display: flex; align-items: center; gap: 10px; background: #1d1a10; border: 1px solid var(--accent); border-radius: 12px; padding: 8px 8px 8px 14px; font-size: 14px; }
+  #songWarn span { flex: 1; }
+  #songWarn button { flex: none; }
+  .results { align-items: stretch; justify-content: flex-start; flex-direction: column; text-align: left; padding: 14px; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+  .resHead { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; font-size: 16px; }
+  .resHead span { flex: 1; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .resGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; }
+  .resItem { display: block; text-align: left; padding: 0; overflow: hidden; background: var(--card); min-height: 0; }
+  .resItem img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; display: block; background: #000; }
+  .resItem div { padding: 8px 10px 10px; font-size: 14px; font-weight: 600; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .resItem small { display: block; padding: 0 10px 10px; color: var(--muted); font-weight: 400; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .resMsg { color: var(--muted); font-size: 17px; text-align: center; margin: 40px auto; max-width: 460px; }
+  #pasteBig { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 24px); transform: translateX(-50%); z-index: 25;
+    min-height: 64px; padding: 0 32px; font-size: 20px; box-shadow: 0 10px 40px rgba(232,194,106,.35); }
+  .keyBox { display: flex; gap: 8px; margin-top: 8px; }
+  .keyBox input { flex: 1; }
+  .keyHelp { font-size: 13px; color: var(--muted); margin: 8px 0 0; }
   .row { display: flex; gap: 8px; }
   .row input { flex: 1; }
 
@@ -115,7 +132,7 @@
 </head>
 <body>
 <header>
-  <h1>🥂 Karaokê <span>Réveillon 2027</span></h1>
+  <h1 id="home" title="Voltar ao início">🥂 Karaokê <span>Réveillon 2027</span></h1>
   <input id="singer" placeholder="Quem vai cantar?" autocomplete="off">
   <button id="btnRank">🏆 Ranking</button>
 </header>
@@ -128,24 +145,38 @@
         <div>
           <div class="wTitle">Bora soltar a voz? <span>🎤</span></div>
           <ol class="steps">
-            <li><b>1</b><span>Escolhe a música no YouTube e copia o link</span></li>
-            <li><b>2</b><span>Volta aqui e toca em <strong>Colar</strong></span></li>
+            <li><b>1</b><span id="passo1">Escolhe a música no YouTube e copia o link</span></li>
+            <li><b>2</b><span id="passo2">Volta aqui e toca em <strong>Colar</strong></span></li>
             <li><b>3</b><span>Liga o microfone e manda ver 🥂</span></li>
           </ol><br>
           <button id="btnWelcomeSearch" class="primary">🔎 Escolher música</button>
         </div>
+      </div>
+      <div id="results" class="overlay results hidden">
+        <div class="resHead"><span id="resTitle"></span><button id="btnResYT">Abrir no YouTube</button><button id="btnResClose" aria-label="Fechar busca">✕</button></div>
+        <div id="resGrid" class="resGrid"></div>
       </div>
       <div id="videoMsg" class="overlay hidden">
         <div><p id="videoMsgText"></p><button id="btnOtherSong" class="primary">🔎 Escolher outra</button></div>
       </div>
     </div>
     <div id="songTitle"></div>
+    <div id="songWarn" class="hidden"><span>⚠️ Parece a música original, com a voz do cantor. O iPad ouve o cantor e a nota fica furada.</span><button id="btnFindKaraoke">🔎 Achar versão karaokê</button></div>
     <div class="row">
       <input id="url" placeholder="Cola o link aqui (ou digita o nome da música)" autocomplete="off" inputmode="url">
       <button id="btnPaste">Colar</button>
       <button id="btnLoad">Carregar</button>
       <button id="btnSearch">🔎 Buscar</button>
     </div>
+    <details class="ajustes">
+      <summary id="keySummary">🔑 Buscar sem sair do app</summary>
+      <p class="keyHelp">Com uma chave grátis do YouTube, a busca aparece aqui mesmo, com as capas dos vídeos. A chave fica guardada só neste aparelho.</p>
+      <div class="keyBox">
+        <input id="keyInput" type="password" placeholder="Cola a chave do YouTube aqui" autocomplete="off">
+        <button id="btnKeySave">Salvar</button>
+        <button id="btnKeyDel" class="link">Remover</button>
+      </div>
+    </details>
   </section>
 
   <aside class="panel">
@@ -185,6 +216,7 @@
   </aside>
 </main>
 
+<button id="pasteBig" class="primary hidden">📋 Colar o link da música</button>
 <div id="banner" class="hidden"><span id="bannerText"></span><button id="bannerClose" aria-label="Fechar">✕</button></div>
 
 <div id="modal" class="modal hidden">
@@ -354,8 +386,8 @@ if (navigator.mediaDevices && navigator.mediaDevices.addEventListener) {
 $('micSel').onchange = () => { LS.set('micId', $('micSel').value); restartMic(); };
 $('echoTgl').onchange = () => { LS.set('echo', $('echoTgl').checked); if (micState === 'on') restartMic(); };
 $('btnCal').onclick = () => calibrate();
-$('btnWelcomeSearch').onclick = () => openSearch();
-$('btnOtherSong').onclick = () => { $('url').value = ''; openSearch(); };
+$('btnWelcomeSearch').onclick = () => escolherMusica();
+$('btnOtherSong').onclick = () => { $('url').value = ''; escolherMusica(); };
 $('btnMic').onclick = () => {
   if (micState === 'on') { wantMic = false; stopMic(); return; }
   ensureAudioSync();            // no mesmo toque
@@ -524,7 +556,7 @@ requestAnimationFrame(draw);
 
 /* ============ YouTube ============ */
 let vidErr = false;
-let yt = null, ytReady = false, currentId = LS.get('lastVid', '');
+let yt = null, ytReady = false, currentId = '';   // sempre abre na tela inicial
 function parseId(s) {
   s = (s || '').trim();
   if (/^[A-Za-z0-9_-]{11}$/.test(s)) return s;
@@ -556,7 +588,7 @@ window.onYouTubeIframeAPIReady = function () {
           if (micState === 'off' && wantMic) startMic();
           if (micState === 'off' && !wantMic) showMsg('Liga o microfone pra valer nota! 🎙️', 'aviso', 5000);
         }
-        if (e.data === 5 || e.data === 1) $('songTitle').textContent = currentTitle();
+        if (e.data === 5 || e.data === 1) { $('songTitle').textContent = currentTitle(); checkKaraoke(currentTitle()); }
         if (e.data === 0) finishSession();  // terminou
         updateSing();
       },
@@ -577,27 +609,136 @@ window.onYouTubeIframeAPIReady = function () {
 (function () { const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; document.head.appendChild(s); })();
 
 function loadVideo(id) {
-  currentId = id; LS.set('lastVid', id); vidErr = false;
+  currentId = id; vidErr = false;
   sess = null; renderScore();
   videoMsg('');
   $('songTitle').textContent = '';
+  $('songWarn').classList.add('hidden');
+  $('results').classList.add('hidden');
+  $('pasteBig').classList.add('hidden'); voltouDaBusca = false;
   yt.cueVideoById(id);
   updateSing();
 }
 function tryLoad() {
   const v = $('url').value;
   const id = parseId(v);
-  if (!id) { if (v.trim()) openSearch(); else { $('url').focus(); showMsg('Cola o link do YouTube no campo 👇', 'aviso', 4000); } return; }
-  if (!ytReady) { currentId = id; LS.set('lastVid', id); showMsg('Calma, o YouTube ainda tá carregando…', 'aviso', 4000); return; }
+  if (!id) { if (v.trim()) buscar(); else { $('url').focus(); showMsg('Cola o link do YouTube no campo 👇', 'aviso', 4000); } return; }
+  if (!ytReady) { currentId = id; showMsg('Calma, o YouTube ainda tá carregando…', 'aviso', 4000); return; }
   loadVideo(id); $('url').blur();
 }
-function openSearch() {
-  const q = $('url').value.trim();
-  const termo = parseId(q) ? '' : q;
+function termoBusca() { const q = $('url').value.trim(); return parseId(q) ? '' : q; }
+// Sem chave: abre o YouTube e, na volta, oferece o botão grande de colar.
+function openSearch(termo = termoBusca()) {
+  voltouDaBusca = true;
   window.open('https://www.youtube.com/results?search_query=' + encodeURIComponent((termo ? termo + ' ' : '') + 'karaokê'), '_blank');
 }
+function temChave() { return !!LS.get('ytKey', ''); }
+// Botão principal de busca: dentro do app se tiver chave, senão no YouTube.
+function buscar(termo = termoBusca()) {
+  if (!temChave()) return openSearch(termo);
+  if (!termo) { $('url').focus(); showMsg('Digita o nome da música e toca em Buscar 👇', 'aviso', 4000); return; }
+  searchIn(termo);
+}
+function escolherMusica() {
+  if (temChave()) { $('url').value = ''; $('url').focus(); showMsg('Digita o nome da música e toca em Buscar 👇', 'aviso', 4000); }
+  else openSearch();
+}
+function decodeHtml(t) { const el = document.createElement('textarea'); el.innerHTML = t; return el.value; }
+let ultimaBusca = '';
+async function searchIn(termo) {
+  ultimaBusca = termo;
+  const box = $('results'), grid = $('resGrid');
+  $('resTitle').textContent = 'Karaokê de "' + termo + '"';
+  grid.innerHTML = '<p class="resMsg">Procurando… 🎶</p>';
+  box.classList.remove('hidden'); $('url').blur();
+  const qs = new URLSearchParams({ part: 'snippet', type: 'video', videoEmbeddable: 'true', videoSyndicated: 'true',
+    maxResults: '12', regionCode: 'BR', relevanceLanguage: 'pt', q: termo + ' karaokê', key: LS.get('ytKey', '') });
+  let j;
+  try {
+    const r = await fetch('https://www.googleapis.com/youtube/v3/search?' + qs);
+    j = await r.json();
+    if (!r.ok) throw (j && j.error) || {};
+  } catch (err) {
+    const motivo = err && err.errors && err.errors[0] && err.errors[0].reason;
+    const txt = {
+      quotaExceeded: 'Acabaram as buscas de hoje (o YouTube libera de novo amanhã). Toca em "Abrir no YouTube" por enquanto.',
+      dailyLimitExceeded: 'Acabaram as buscas de hoje (o YouTube libera de novo amanhã). Toca em "Abrir no YouTube" por enquanto.',
+      keyInvalid: 'A chave do YouTube não funcionou. Confere em 🔑 Buscar sem sair do app.',
+      badRequest: 'A chave do YouTube não funcionou. Confere em 🔑 Buscar sem sair do app.',
+      ipRefererBlocked: 'A chave não aceita este endereço. Confere a restrição de site da chave.',
+      forbidden: 'A chave não tem a YouTube Data API ligada. Confere no Google Cloud.',
+      accessNotConfigured: 'A chave não tem a YouTube Data API ligada. Confere no Google Cloud.'
+    }[motivo] || (err instanceof TypeError ? 'Sem internet? Não consegui buscar.' : 'Não consegui buscar agora. Toca em "Abrir no YouTube".');
+    grid.innerHTML = ''; const pm = document.createElement('p'); pm.className = 'resMsg'; pm.textContent = txt; grid.appendChild(pm);
+    return;
+  }
+  grid.innerHTML = '';
+  const itens = (j.items || []).filter(it => it.id && it.id.videoId);
+  if (!itens.length) { grid.innerHTML = '<p class="resMsg">Não achei nada. Tenta outro nome ou o nome do cantor.</p>'; return; }
+  itens.forEach(it => {
+    const sn = it.snippet || {};
+    const b = document.createElement('button'); b.className = 'resItem';
+    const img = document.createElement('img'); img.loading = 'lazy'; img.alt = '';
+    img.src = ((sn.thumbnails && (sn.thumbnails.medium || sn.thumbnails.default)) || {}).url || '';
+    const t = document.createElement('div'); t.textContent = decodeHtml(sn.title || '');
+    const c = document.createElement('small'); c.textContent = decodeHtml(sn.channelTitle || '');
+    b.append(img, t, c);
+    b.onclick = () => { if (!ytReady) { showMsg('Calma, o YouTube ainda tá carregando…', 'aviso', 4000); return; } $('url').value = ''; loadVideo(it.id.videoId); };
+    grid.appendChild(b);
+  });
+}
+$('btnResClose').onclick = () => $('results').classList.add('hidden');
+$('btnResYT').onclick = () => openSearch(ultimaBusca);
+
+// Música original (com a voz do cantor) atrapalha a nota: avisa e oferece a versão karaokê.
+const RE_KARAOKE = /karaok|karaôk|karaoqu|playback|play back|instrumental|sing\s?king|backing track|sem voz|no vocals?|minus one|off vocal/i;
+function checkKaraoke(title) {
+  $('songWarn').classList.toggle('hidden', !title || RE_KARAOKE.test(title));
+}
+function limparTitulo(t) { return t.replace(/\(.*?\)|\[.*?\]/g, ' ').replace(/official|video ?clipe|clipe oficial|ao vivo|lyrics?|letra|\bhd\b|\b4k\b|remaster(ed)?/gi, ' ').replace(/\s+/g, ' ').trim(); }
+$('btnFindKaraoke').onclick = () => { const t = limparTitulo(currentTitle()); $('url').value = t; buscar(t); };
+
+// Volta do YouTube: botão grande para colar o link copiado.
+let voltouDaBusca = false;
+function ofereceColar() { if (voltouDaBusca && !document.hidden) $('pasteBig').classList.remove('hidden'); }
+document.addEventListener('visibilitychange', ofereceColar);
+window.addEventListener('focus', ofereceColar);
+$('pasteBig').onclick = async () => {
+  $('pasteBig').classList.add('hidden');
+  try {
+    const v = await navigator.clipboard.readText();
+    if (!parseId(v)) { showMsg('O que você copiou não é link do YouTube. No vídeo, toca em Compartilhar > Copiar link.', 'aviso', 6000); voltouDaBusca = true; return; }
+    $('url').value = v; tryLoad();
+  } catch (e) { $('url').focus(); showMsg('Segura o dedo no campo e escolhe Colar.', 'aviso', 4000); }
+};
+
+// Chave do YouTube: fica só neste aparelho (localStorage), nunca no código.
+function renderBusca() {
+  const k = temChave();
+  $('url').placeholder = k ? 'Digita a música (ex: Evidências) ou cola um link' : 'Cola o link aqui (ou digita o nome da música)';
+  $('passo1').textContent = k ? 'Digita o nome da música e toca em Buscar' : 'Escolhe a música no YouTube e copia o link';
+  $('passo2').innerHTML = k ? 'Escolhe o vídeo na lista' : 'Volta aqui e toca em <strong>Colar</strong>';
+  $('keySummary').textContent = k ? '🔑 Busca dentro do app: ligada' : '🔑 Buscar sem sair do app';
+  $('keyInput').value = ''; $('keyInput').placeholder = k ? 'Chave salva (cola outra para trocar)' : 'Cola a chave do YouTube aqui';
+}
+$('btnKeySave').onclick = () => {
+  const v = $('keyInput').value.trim();
+  if (!/^AIza[0-9A-Za-z_-]{30,}$/.test(v)) { showMsg('Isso não parece uma chave do YouTube (começa com AIza).', 'aviso', 5000); return; }
+  LS.set('ytKey', v); renderBusca(); $('keyInput').closest('details').open = false; showMsg('Chave salva! Agora a busca aparece aqui mesmo. 🎉', 'aviso', 4000);
+};
+$('btnKeyDel').onclick = () => { LS.set('ytKey', ''); renderBusca(); showMsg('Chave removida deste aparelho.', 'aviso', 4000); };
+renderBusca();
+// Título leva de volta ao início (os 3 passos), sem música carregada.
+$('home').onclick = () => {
+  if (sess) finishSession();
+  if (ytReady) { try { yt.stopVideo(); } catch (e) {} }
+  currentId = ''; vidErr = false;
+  $('songTitle').textContent = ''; $('songWarn').classList.add('hidden');
+  $('results').classList.add('hidden'); videoMsg(''); $('url').value = '';
+  updateSing();
+};
 $('btnLoad').onclick = tryLoad;
-$('btnSearch').onclick = openSearch;
+$('btnSearch').onclick = () => buscar();
 $('url').addEventListener('keydown', e => { if (e.key === 'Enter') tryLoad(); });
 $('url').addEventListener('paste', () => setTimeout(() => { if (parseId($('url').value)) tryLoad(); }, 0));
 $('btnPaste').onclick = async () => {
