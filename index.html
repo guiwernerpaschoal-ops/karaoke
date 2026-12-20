@@ -322,7 +322,10 @@ let audio = null, stream = null, source = null, hp = null, lp = null, analyser =
 let micState = 'off';          // off | starting | on
 let wantMic = false;           // a pessoa já ativou nesta sessão
 let needsResume = false;       // iOS interrompeu ou a página voltou do fundo
-let threshold = LS.get('thr', 0.01);
+// Teto do limiar: se a medição pegar música ou anúncio tocando, o limiar não sobe a ponto de ignorar quem canta.
+// O som da caixa (vários instrumentos juntos) já é recusado pela detecção de nota, então o teto é seguro.
+const THR_MAX = 0.03;
+let threshold = Math.min(THR_MAX, LS.get('thr', 0.01));
 let cal = null;                // calibração em andamento
 let calibradoAgora = false;    // já calibrou nesta abertura do app
 let anaTimer = null, idleTimer = null;
@@ -520,7 +523,7 @@ function analyze() {
     if (performance.now() >= cal.until) {
       const s = cal.samples.slice().sort((a, b) => a - b);
       const noise = s[Math.floor(s.length * 0.8)] || 0;
-      threshold = Math.max(0.004, noise * 2.5);
+      threshold = Math.min(THR_MAX, Math.max(0.004, noise * 2.5));
       LS.set('thr', threshold); LS.set('calibrado', true);
       cal = null; updateMicStatus();
     }
@@ -674,9 +677,14 @@ window.onYouTubeIframeAPIReady = function () {
     }
   });
 };
-(function () { const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; document.head.appendChild(s); })();
+(function () {
+  const avisoYT = () => { if (!ytReady) showMsg('Não consegui abrir o YouTube. Confere a internet e recarrega a página.'); };
+  const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; s.onerror = avisoYT;
+  document.head.appendChild(s); setTimeout(avisoYT, 15000);
+})();
 
 function loadVideo(id) {
+  if (sess) finishSession();   // trocou de música no meio: a nota de quem cantava não se perde
   currentId = id; vidErr = false; pedindoPlay = 0; avisouAnuncio = false;
   sess = null; renderScore();
   videoMsg('');
