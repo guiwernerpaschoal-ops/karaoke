@@ -485,6 +485,7 @@ function startAnalysis() {
   anaTimer = setInterval(analyze, 50);
 }
 
+let YIN_THR = 0.15;   // quanto menor, mais exigente para aceitar uma nota
 function yin(x, sr) {
   const tauMin = Math.max(2, Math.floor(sr / 1000));
   const tauMax = Math.min(Math.ceil(sr / 80), x.length - W - 1);
@@ -499,7 +500,7 @@ function yin(x, sr) {
   }
   let tau = -1;
   for (let t = tauMin; t <= tauMax; t++) {
-    if (d[t] < 0.15) { while (t + 1 <= tauMax && d[t + 1] < d[t]) t++; tau = t; break; }
+    if (d[t] < YIN_THR) { while (t + 1 <= tauMax && d[t + 1] < d[t]) t++; tau = t; break; }
   }
   if (tau < 0) return null;
   let better = tau;
@@ -545,28 +546,32 @@ function analyze() {
 /* ============ nota ============ */
 let sess = null;
 function newSession() {
-  sess = { id: currentId, title: currentTitle(), T: 0, V: 0, acc: 0, stab: 0, stabN: 0, prev: null };
+  sess = { id: currentId, title: currentTitle(), T: 0, V: 0, sung: 0, acc: 0, win: [] };
   clearTimeout(idleTimer);
   renderScore();
 }
+// Nota sustentada = 5 leituras recentes (dentro de 400 ms) a pouco mais de 1 semitom umas das outras. A afinação usa a
+// média dessas leituras, então o vibrato de quem canta bem não é punido; a fala sobe e desce o tempo todo e quase nunca
+// sustenta nota. Falhas rápidas de leitura (barulho por cima) e erros de oitava não quebram a nota.
+const JAN = 5, SPREAD = 1.2, GAP = 8;
 function scoreFrame(midi) {
-  sess.T++;
-  if (midi == null) { sess.prev = null; return; }
+  const i = sess.T++;
+  if (midi == null) return;
   sess.V++;
-  const cents = Math.abs((midi - Math.round(midi)) * 100);          // 0 a 50
-  sess.acc += cents <= 10 ? 1 : Math.max(0, 1 - (cents - 10) / 40);
-  const m100 = midi * 100;
-  if (sess.prev != null) {
-    const dl = Math.abs(m100 - sess.prev);
-    if (dl < 150) { sess.stab += Math.max(0, 1 - Math.max(0, dl - 10) / 80); sess.stabN++; }   // salto maior = troca de nota, não conta
-  }
-  sess.prev = m100;
+  let w = sess.win; w.push({ i, m: midi }); w = w.filter(x => i - x.i < GAP); if (w.length > JAN) w = w.slice(-JAN); sess.win = w;
+  if (w.length < JAN) return;
+  const vs = w.map(x => x.m + 12 * Math.round((midi - x.m) / 12));   // traz tudo para a mesma oitava
+  if (Math.max(...vs) - Math.min(...vs) >= SPREAD) return;
+  sess.sung++;
+  const m = vs.reduce((a, b) => a + b, 0) / JAN;
+  const cents = Math.abs((m - Math.round(m)) * 100);               // 0 a 50
+  sess.acc += cents <= 15 ? 1 : Math.max(0, 1 - (cents - 15) / 25);
 }
 function computeScore(s) {
   if (!s || !s.T) return { total: 0, A: 0, P: 0, E: 0 };
-  const A = s.V ? s.acc / s.V : 0;
+  const E = s.V ? Math.min(1, (s.sung / s.V) / 0.5) : 0;   // Firmeza: quanto da voz é nota sustentada (canto, não conversa)
+  const A = s.sung ? (s.acc / s.sung) * E : 0;             // Afinação das notas sustentadas
   const P = Math.min(1, (s.V / s.T) / 0.45);       // cantar 45% do tempo já vale presença cheia (música tem partes sem voz)
-  const E = s.stabN ? s.stab / s.stabN : 0;
   const peso = Math.min(1, s.V / 40);              // precisa de uns 2 s de voz para a nota valer inteira
   return { total: Math.round(100 * (0.6 * A + 0.25 * P + 0.15 * E) * peso), A, P, E };
 }
@@ -844,6 +849,7 @@ function finishSession() {
   const s = sess; sess = null;
   armIdle(); updateSing();
   if (s.V < 40) { showMsg('Hmm, quase não ouvi ninguém cantando. Chega mais perto do iPad! 😉', 'aviso', 6000); return; }
+  if (s.sung / s.V < 0.15) { showMsg('Isso pareceu mais conversa do que música 😄 Bora soltar a voz!', 'aviso', 6000); return; }
   const entry = { nome: ($('singer').value.trim() || 'Sem nome'), musica: s.title || currentTitle() || 'Música', nota: r.total, data: Date.now() };
   const rank = LS.get('ranking', []);
   rank.push(entry); rank.sort((a, b) => b.nota - a.nota);
